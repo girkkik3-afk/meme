@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нейро-Отчество 3000 — ИИ-анализатор ДНК</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+        h1 { font-size: 24px; margin-bottom: 5px; color: #00d2ff; }
+        p.subtitle { font-size: 14px; color: #a0a8b8; margin-bottom: 25px; }
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: 2px solid #2a3b5c;
+            background: #0f172a;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            outline: none;
+            transition: 0.3s;
+        }
+        input[type="text"]:focus { border-color: #00d2ff; }
+        .gender-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .gender-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #2a3b5c;
+            background: #0f172a;
+            color: #a0a8b8;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .gender-btn.active {
+            background: #00d2ff;
+            color: #0f172a;
+            border-color: #00d2ff;
+        }
+        button.main-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button.main-btn:hover { transform: scale(1.02); }
+        #loader { display: none; margin-top: 20px; }
+        .bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #0f172a;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #00d2ff;
+            transition: width 0.3s;
+        }
+        #status-text { font-size: 13px; color: #00d2ff; }
+        #result-box {
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: rgba(0, 210, 255, 0.1);
+            border-radius: 12px;
+            border: 1px dashed #00d2ff;
+        }
+        .res-title { font-size: 13px; color: #a0a8b8; }
+        .res-name { font-size: 28px; font-weight: bold; margin: 10px 0; color: #fff; }
+        .res-joke { font-size: 13px; color: #cbd5e1; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🧬 Нейро-Отчество 3000</h1>
+    <p class="subtitle">Квантовое вычисление отчества по имени отца</p>
+
+    <input type="text" id="fatherName" placeholder="Введите имя отца (например: Иван)">
+
+    <div class="gender-box">
+        <div class="gender-btn active" id="btn-m" onclick="setGender('m')">Я мужчина</div>
+        <div class="gender-btn" id="btn-f" onclick="setGender('f')">Я женщина</div>
+    </div>
+
+    <button class="main-btn" onclick="startAnalysis()">Запустить нейросеть</button>
+
+    <div id="loader">
+        <div id="status-text">Подключение к спутникам ЗАГСа...</div>
+        <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+    </div>
+
+    <div id="result-box">
+        <div class="res-title">ВЕРДИКТ ИСКУССТВЕННОГО ИНТЕЛЛЕКТА:</div>
+        <div class="res-name" id="resName"></div>
+        <div class="res-joke" id="resJoke"></div>
+    </div>
+</div>
+
+<script>
+    let gender = 'm';
+
+    function setGender(g) {
+        gender = g;
+        document.getElementById('btn-m').classList.toggle('active', g === 'm');
+        document.getElementById('btn-f').classList.toggle('active', g === 'f');
+    }
+
+    function getPatronymic(rawName, isMale) {
+        let name = rawName.trim();
+        if (!name) return "";
+        name = name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+
+        const exceptions = {
+            "Павел": ["Павлович", "Павловна"],
+            "Лев": ["Львович", "Львовна"],
+            "Михаил": ["Михайлович", "Михайловна"],
+            "Даниил": ["Даниилович", "Данииловна"],
+            "Данила": ["Данилович", "Даниловна"],
+            "Илья": ["Ильич", "Ильинична"],
+            "Никита": ["Никитич", "Никитична"],
+            "Фома": ["Фомич", "Фоминична"],
+            "Кузьма": ["Кузьмич", "Кузьминична"],
+            "Лука": ["Лукич", "Лукинична"],
+            "Яков": ["Яковлевич", "Яковлевна"],
+            "Пётр": ["Петрович", "Петровна"],
+            "Петр": ["Петрович", "Петровна"]
+        };
+
+        if (exceptions[name]) {
+            return isMale ? exceptions[name][0] : exceptions[name][1];
+        }
+
+        const lastChar = name.slice(-1);
+        const base = name.slice(0, -1);
+
+        if (lastChar === 'й' || lastChar === 'ь') {
+            return base + (isMale ? "евич" : "евна");
+        }
+        if (lastChar === 'а' || lastChar === 'я') {
+            return base + (isMale ? "ович" : "овна");
+        }
+        if ("жшчщц".includes(lastChar)) {
+            return name + (isMale ? "евич" : "евна");
+        }
+        return name + (isMale ? "ович" : "овна");
+    }
+
+    const jokes = [
+        "Точность вычисления: 99.9%. Оставшийся 0.1% — погрешность на соседа.",
+        "Нейросеть потратила 4 гигаватта энергии, чтобы прийти к этому очевидному выводу.",
+        "С вероятностью 100% в вашем паспорте написано ровно то же самое.",
+        "Алгоритм проверил 14 миллионов вариантов, но этот подошел лучше всего.",
+        "Британские ученые подтвердили: если вашего отца зовут иначе, результат не сработает."
+    ];
+
+    function startAnalysis() {
+        const input = document.getElementById('fatherName').value;
+        if (!input.trim()) {
+            alert("Сначала введите имя отца, нейросеть не умеет читать мысли!");
+            return;
+        }
+
+        const loader = document.getElementById('loader');
+        const resBox = document.getElementById('result-box');
+        const bar = document.getElementById('bar');
+        const status = document.getElementById('status-text');
+
+        resBox.style.display = 'none';
+        loader.style.display = 'block';
+        bar.style.width = '0%';
+
+        const steps = [
+            { p: 30, t: "Сканирование фамильного древа..." },
+            { p: 65, t: "Сверка с архивами Капитана Очевидности..." },
+            { p: 90, t: "Применение квантовой филологии..." },
+            { p: 100, t: "Готово!" }
+        ];
+
+        let i = 0;
+        const interval = setInterval(() => {
+            if (i < steps.length) {
+                bar.style.width = steps[i].p + '%';
+                status.innerText = steps[i].t;
+                i++;
+            } else {
+                clearInterval(interval);
+                loader.style.display = 'none';
+                document.getElementById('resName').innerText = getPatronymic(input, gender === 'm');
+                document.getElementById('resJoke').innerText = jokes[Math.floor(Math.random() * jokes.length)];
+                resBox.style.display = 'block';
+            }
+        }, 550);
+    }
+</script>
+
+</body>
+</html>
